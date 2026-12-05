@@ -87,42 +87,53 @@ def download_video(url: str, out_dir: str | Path, max_duration: Optional[int] = 
         return wav_path, json.loads(info_path.read_text(encoding="utf-8"))
 
     base = {"quiet": True, "no_warnings": True, "noplaylist": True}
+    cookie_tmp: Optional[Path] = None
     if cookies_file:
-        base["cookiefile"] = str(cookies_file)
+        src_cookies = Path(cookies_file)
+        if not src_cookies.exists():
+            raise FileNotFoundError(f"YouTube cookies file not found: {src_cookies}")
+        # Copy to a writable location (e.g. /kaggle/input is read-only and yt-dlp may update cookies).
+        cookie_tmp = out_dir / "_yt_cookies_tmp.txt"
+        shutil.copy2(src_cookies, cookie_tmp)
+        base["cookiefile"] = str(cookie_tmp)
 
-    with yt_dlp.YoutubeDL(base) as ydl:
-        meta = ydl.extract_info(url, download=False)
+    try:
+        with yt_dlp.YoutubeDL(base) as ydl:
+            meta = ydl.extract_info(url, download=False)
 
-    dur = meta.get("duration")
-    if max_duration and dur and dur > max_duration:
-        raise ValueError(f"Video is {dur}s, longer than max_duration={max_duration}s")
+        dur = meta.get("duration")
+        if max_duration and dur and dur > max_duration:
+            raise ValueError(f"Video is {dur}s, longer than max_duration={max_duration}s")
 
-    info = {
-        "video_id": extract_video_id(url),
-        "source": "youtube",
-        "url": url,
-        "webpage_url": meta.get("webpage_url") or url,
-        "title": meta.get("title") or "Unknown Title",
-        "channel": meta.get("channel") or meta.get("uploader") or "Unknown Channel",
-        "duration_s": dur,
-        "upload_date": meta.get("upload_date"),
-        "license": meta.get("license") or "Standard YouTube License",
-        "is_creative_commons": is_creative_commons(meta),
-        "downloaded_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-    }
-    if not info["is_creative_commons"]:
-        print(f"⚠️ License is '{info['license']}', not Creative Commons. Document this in the report.")
+        info = {
+            "video_id": extract_video_id(url),
+            "source": "youtube",
+            "url": url,
+            "webpage_url": meta.get("webpage_url") or url,
+            "title": meta.get("title") or "Unknown Title",
+            "channel": meta.get("channel") or meta.get("uploader") or "Unknown Channel",
+            "duration_s": dur,
+            "upload_date": meta.get("upload_date"),
+            "license": meta.get("license") or "Standard YouTube License",
+            "is_creative_commons": is_creative_commons(meta),
+            "downloaded_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        }
+        if not info["is_creative_commons"]:
+            print(f"⚠️ License is '{info['license']}', not Creative Commons. Document this in the report.")
 
-    if not wav_path.exists():
-        opts = dict(base, format="bestaudio/best", outtmpl=str(out_dir / "temp_video.%(ext)s"))
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            ydl.download([url])
-        temp = list(out_dir.glob("temp_video.*"))
-        if not temp:
-            raise RuntimeError("yt-dlp produced no file (on Colab: YouTube may block the IP; pass cookies_file or upload audio).")
-        extract_audio_hq(temp[0], wav_path)
-        for f in temp:
-            f.unlink(missing_ok=True)
+        if not wav_path.exists():
+            opts = dict(base, format="bestaudio/best", outtmpl=str(out_dir / "temp_video.%(ext)s"))
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                ydl.download([url])
+            temp = list(out_dir.glob("temp_video.*"))
+            if not temp:
+                raise RuntimeError("yt-dlp produced no file (on Colab/Kaggle: YouTube may block the IP; pass cookies_file or upload audio).")
+            extract_audio_hq(temp[0], wav_path)
+            for f in temp:
+                f.unlink(missing_ok=True)
+    finally:
+        if cookie_tmp is not None:
+            cookie_tmp.unlink(missing_ok=True)
 
     _save_info(out_dir, info)
     return wav_path, info

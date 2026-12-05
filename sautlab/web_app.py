@@ -73,15 +73,20 @@ def _steps_bar_html(session: AnnotationSession) -> str:
         + "</span>"
     )
     stats = (
-        f"Accepted: <b>{c.get('accepted', 0)}</b> | "
-        f"Needs Review: <b>{c.get('needs_review', 0)}</b> | "
-        f"Difficult: <b>{c.get('difficult', 0)}</b> | "
-        f"Total: <b>{len(session.segments)}</b>"
+        f"<span style='background:#166534; color:#dcfce7; padding:3px 10px; border-radius:999px; font-weight:700; margin-right:6px;'>"
+        f"Accepted: {c.get('accepted', 0)}</span>"
+        f"<span style='background:#92400e; color:#fef3c7; padding:3px 10px; border-radius:999px; font-weight:700; margin-right:6px;'>"
+        f"Needs Review: {c.get('needs_review', 0)}</span>"
+        f"<span style='background:#991b1b; color:#fee2e2; padding:3px 10px; border-radius:999px; font-weight:700; margin-right:6px;'>"
+        f"Difficult: {c.get('difficult', 0)}</span>"
+        f"<span style='background:#1e293b; color:#cbd5e1; padding:3px 10px; border-radius:999px; font-weight:700;'>"
+        f"Total: {len(session.segments)}</span>"
     )
     return (
-        f"<div style='padding:8px 12px; border:1px solid #334155; border-radius:8px; background:#0b1220; color:#e2e8f0;'>"
-        f"<div style='display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;'>"
-        f"<span><b>{v.title}</b> ({fmt_time(v.duration)}) &nbsp;|&nbsp; {stats}</span>"
+        f"<div style='padding:10px 14px; border:1px solid #334155; border-radius:8px; background:#0b1220; color:#e2e8f0;'>"
+        f"<div style='display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;'>"
+        f"<span><b>{v.title}</b> ({fmt_time(v.duration)})</span>"
+        f"<span>{stats}</span>"
         f"<span>{save_txt}</span>"
         f"</div>"
         f"<div>{''.join(pills)}</div>"
@@ -648,6 +653,7 @@ def launch_kaggle_gui(
     snr_threshold: float = 20.0,
     snr_combine: str = "mean",
     cookies_file: str | None = None,
+    asr_names: tuple[str, str] | None = None,
     share: bool = True,
     inline: bool = True,
     inline_height: int = 900,
@@ -662,6 +668,8 @@ def launch_kaggle_gui(
         snr_combine=snr_combine,
         cookies_file=cookies_file,
     )
+    if asr_names is not None:
+        backend.asr_names = (str(asr_names[0]), str(asr_names[1]))
     done_event = threading.Event()
     demo, session = build_gradio_app(backend, user=user, done_event=done_event)
 
