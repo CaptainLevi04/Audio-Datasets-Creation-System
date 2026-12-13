@@ -84,3 +84,34 @@ python run_pipeline.py --file "path/to/video.mp4" --out-dir corpus_data
   ```bash
   python run_gui.py --cookies path/to/cookies.txt
   ```
+
+---
+
+## 7. Cloud Runner (Kaggle) & Benchmark Results
+
+For higher-precision models without local VRAM limits, run [`runner.ipynb`](runner.ipynb) on **Kaggle (T4 GPU)** — it clones the repo, handles YouTube `cookies.txt` automatically, lets you compare `Jais-ASR` against `Audar`, `Cohere Transcribe`, or `Whisper large-v3`, and launches the **SautLab** Gradio review GUI directly inside the notebook.
+
+### Architecture & Core Algorithms
+
+![SautLab End-to-End Pipeline](assets/pipeline_end_to_end.jpg)
+
+![Core Algorithms: Cut Engine v2 and Dual-ASR Consensus](assets/algorithms_segmentation_asr.jpg)
+
+### Benchmark — 1.5-Hour (`01:33:31`) Arabic Audio
+
+Processing time was **under 8 minutes** on both setups:
+
+| Environment | Accepted (Zero Human Effort) | Needs Review (Minimal 1-Click / 1-Word Fix) | Zero or Minimal Effort Total | Difficult (Manual Edit) |
+|---|---|---|---|---|
+| **Local (`4 GB VRAM`, Conformer + Quantized Audar)** | **43.3%** | **41.8%** | **85.1%** | 14.9% |
+| **Cloud (`Kaggle T4 GPU`, Full-Precision Dual ASR)** | **53.9%** | **32.9%** | **86.8%** | **13.2%** |
+
+### Review GUI (Local Desktop vs. Kaggle Cloud)
+
+**Local Desktop GUI (`PySide6` — 4 GB VRAM):**
+![Local Desktop GUI Results](assets/local_gui_results.jpg)
+
+**Cloud Web GUI (`Gradio` on Kaggle T4 GPU):**
+![Kaggle Cloud GUI Results](assets/kaggle_gui_results.jpg)
+
+> Project walkthrough & results post: [LinkedIn](https://lnkd.in/p/d8dBqheS)
